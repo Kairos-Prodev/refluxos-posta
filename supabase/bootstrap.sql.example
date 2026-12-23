@@ -1,0 +1,18 @@
+-- Execute no SQL Editor somente depois da migração. Substitua os dois valores.
+-- Não salve a senha real no repositório. Apague o histórico local com cuidado.
+do $$
+declare
+  admin_name text := 'TROQUE_USUARIO';
+  admin_password text := 'TROQUE_POR_SENHA_FORTE';
+begin
+  if admin_name='TROQUE_USUARIO' or admin_password='TROQUE_POR_SENHA_FORTE'
+    or lower(admin_name) !~ '^[a-z0-9_.-]{3,32}$'
+    or octet_length(admin_password) not between 12 and 72 then
+    raise exception 'Configure usuário e senha antes de executar.';
+  end if;
+  if exists(select 1 from refluxos_private.users where role='admin') then
+    raise exception 'Administrador já cadastrado.';
+  end if;
+  insert into refluxos_private.users(username,password_hash,role)
+    values(lower(admin_name),extensions.crypt(admin_password,extensions.gen_salt('bf',10)),'admin');
+end $$;
