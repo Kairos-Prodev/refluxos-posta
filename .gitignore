@@ -1,0 +1,9 @@
+.env
+.env.*
+!.env.example
+config.local.js
+.supabase/
+supabase/.temp/
+node_modules/
+*.log
+*.pdf
