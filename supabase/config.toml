@@ -1,0 +1,3 @@
+project_id = "refluxos-posta"
+[functions.gateway]
+verify_jwt = false
