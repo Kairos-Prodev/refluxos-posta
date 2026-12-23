@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' https://*.supabase.co; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <title>Refluxos · Controle colaborativo</title>
+  <link rel="stylesheet" href="./assets/app.css">
+</head>
+<body>
+  <header class="top"><a class="brand" href="./"><span class="mark">R</span><span>Refluxos <small>Controle colaborativo</small></span></a><time id="clock"></time></header>
+  <main>
+    <section id="login" class="login card">
+      <p class="eyebrow">ACESSO RESTRITO</p><h1>Entrar no sistema</h1>
+      <p>Use a conta fornecida pelo administrador.</p>
+      <form id="login-form"><label>Usuário<input name="username" autocomplete="username" required maxlength="32" pattern="[A-Za-z0-9_.-]{3,32}"></label>
+        <label>Senha<input name="password" type="password" autocomplete="current-password" required maxlength="72"></label>
+        <button>Entrar</button></form>
+      <p id="login-error" role="alert"></p>
+    </section>
+    <section id="app" hidden>
+      <div class="welcome"><div><p class="eyebrow">PAINEL OPERACIONAL</p><h1>Controle de refluxos</h1><p id="identity"></p></div><button id="logout" class="secondary">Sair</button></div>
+      <div id="stats" class="stats"></div>
+      <nav class="tabs" aria-label="Áreas"><button data-tab="records">Refluxos</button><button data-tab="requests">Solicitações</button><button data-tab="admin" id="admin-tab" hidden>Administração</button></nav>
+      <section id="records" class="panel">
+        <div class="toolbar"><div><h2>Refluxos</h2><p>Os dados são sincronizados automaticamente.</p></div><button id="add">Adicionar refluxo</button></div>
+        <div class="filters"><label>Pesquisar<input id="search" placeholder="LM, setor ou usuário" maxlength="80"></label><label>Setor<select id="sector-filter"><option value="">Todos</option></select></label><label>Status<select id="status-filter"><option value="">Todos</option><option>Aguardando espaço</option><option>Retornado à logística</option><option>Resolvido</option></select></label></div>
+        <div class="actions"><button id="copy" class="secondary">Copiar ativos</button><button id="pdf" class="secondary">Baixar PDF dos ativos</button></div>
+        <div class="table-wrap"><table><thead><tr><th>Setor</th><th>LM</th><th>Qtd.</th><th>Data</th><th>Status</th><th>Adicionado por</th><th>Ações</th></tr></thead><tbody id="rows"></tbody></table></div>
+      </section>
+      <section id="requests" class="panel" hidden><h2>Solicitações</h2><p id="request-help"></p><div id="request-list"></div></section>
+      <section id="admin" class="panel" hidden><h2>Administração</h2><div class="toolbar"><p>Contas e nomes dos 15 setores.</p><button id="add-user">Adicionar usuário</button></div><div id="users"></div><h3>Setores</h3><form id="sector-form"><div id="sector-fields" class="sector-grid"></div><button>Salvar setores</button></form><button id="purge" class="secondary">Limpar registros técnicos antigos</button></section>
+    </section>
+    <p id="notice" role="status" aria-live="polite"></p>
+  </main>
+  <footer><span>Ferramenta independente de apoio operacional.</span><a href="./privacidade.html">Privacidade</a><a href="./termos.html">Termos de uso</a></footer>
+  <dialog id="dialog"><form id="dialog-form"><h2 id="dialog-title"></h2><div id="dialog-fields"></div><div class="actions"><button type="button" id="cancel" class="secondary">Cancelar</button><button id="confirm">Salvar</button></div></form></dialog>
+  <script type="module" src="./assets/app.js"></script>
+</body>
+</html>
