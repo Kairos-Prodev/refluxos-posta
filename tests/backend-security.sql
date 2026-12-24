@@ -2,7 +2,8 @@
 -- Todas as alterações são revertidas ao final.
 begin;
 do $$
-declare a jsonb; u jsonb; r jsonb; admin_token text; user_token text; req uuid; rec uuid; i integer;
+declare a jsonb; u jsonb; r jsonb; admin_token text; user_token text;
+  req uuid; rec uuid; i integer;
 begin
   insert into refluxos_private.users(username,password_hash,role)
     values('test_admin_qa',extensions.crypt('Admin-Test-Password-123',extensions.gen_salt('bf',10)),'admin');
@@ -35,6 +36,14 @@ begin
   end loop;
   r := public.refluxos_api('login','','{"username":"test_user_qa","password":"User-Test-Password-123"}');
   if (r->>'ok')::boolean then raise exception 'Bloqueio de tentativas falhou'; end if;
+  insert into refluxos_private.users(username,password_hash,role)
+    values('test_user_ip_qa',extensions.crypt('User-Test-Password-123',extensions.gen_salt('bf',10)),'user');
+  for i in 1..5 loop
+    perform public.refluxos_api('login','',
+      jsonb_build_object('username','test_user_ip_qa','password','errada','_client_ip','198.51.100.10'));
+  end loop;
+  r := public.refluxos_api('login','',
+    '{"username":"test_user_ip_qa","password":"User-Test-Password-123","_client_ip":"203.0.113.20"}');
+  if not (r->>'ok')::boolean then raise exception 'Falhas em outro IP bloquearam a conta'; end if;
 end $$;
 rollback;
-
