@@ -25,3 +25,7 @@ test("configuração pública não contém chave privilegiada", async () => {
   const config = await readFile(new URL("../config.js",import.meta.url),"utf8");
   assert.doesNotMatch(config,/eyJ[A-Za-z0-9_-]{20}|sb_secret_/);
 });
+test("a tela inclui atribuição discreta de auxílio de IA", async () => {
+  const html = await readFile(new URL("../index.html",import.meta.url),"utf8");
+  assert.match(html,/Desenvolvido com auxílio de IA/);
+});
