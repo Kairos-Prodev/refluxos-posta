@@ -13,16 +13,6 @@ Ferramenta independente para registrar produtos que retornam da área de abastec
 
 Na migração de status, registros antigos mantêm seus rótulos atuais para não serem reclassificados sem orientação. As opções novas ficam disponíveis para os próximos registros e edições.
 
-## Implantação
-
-1. Crie um projeto Supabase. Confira os limites e custos do plano escolhido. A região e o tratamento de dados devem ser aprovados pelo responsável pela operação.
-2. Instale o Supabase CLI e autentique com `supabase login`. Na raiz deste projeto, execute `supabase link --project-ref SEU_PROJECT_REF` e `supabase db push`. Alternativamente, execute a migração SQL no SQL Editor de um projeto novo.
-3. Execute o conteúdo de `supabase/bootstrap.sql.example` no SQL Editor após substituir os valores por credenciais fortes. Não faça commit da senha. Use um nome de 3 a 32 caracteres ASCII e senha de 12 a 72 bytes. Proteja também o histórico do SQL Editor.
-4. Publique a função com `supabase functions deploy gateway --no-verify-jwt`. A função usa as variáveis de ambiente de serviço fornecidas pelo Supabase. Nunca copie a chave service_role para o navegador.
-5. Em `config.js`, preencha somente `API_URL` com `https://SEU_PROJECT_REF.supabase.co`, sem barra final. O endpoint fica público para login e exige sessão válida nas demais operações.
-6. Hospede os arquivos estáticos em um serviço cujos termos permitam esse uso. GitHub Pages tem restrições para determinados usos comerciais e não oferece controle de acesso ao conteúdo estático. Verifique os termos e as regras da empresa antes de usar Pages em contexto profissional. O backend protege os dados mesmo que os arquivos da interface sejam públicos.
-7. Entre como administrador, nomeie os setores e crie contas. Distribua senhas por canal seguro. Revise a política de privacidade e preencha identidade e contato do responsável antes de usar dados reais.
-
 ## Desenvolvimento
 
 Requer Node.js 20 ou superior para os testes locais, sem dependências npm.
