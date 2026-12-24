@@ -103,21 +103,34 @@ end $$;
 create function public.refluxos_api(p_action text, p_token text, p_data jsonb) returns jsonb
 language plpgsql security definer set search_path=pg_catalog,extensions,refluxos_private as $$
 declare u refluxos_private.users%rowtype; target refluxos_private.users%rowtype;
-  a refluxos_private.attempts%rowtype; r refluxos_private.requests%rowtype;
-  uname text; pw text; tok text; keyhash text; okpass boolean; k text; v jsonb;
+  a refluxos_private.attempts%rowtype; ip_attempt refluxos_private.attempts%rowtype;
+  r refluxos_private.requests%rowtype;
+  uname text; pw text; tok text; keyhash text; iphash text; client_ip text;
+  okpass boolean; k text; v jsonb;
   result jsonb; i integer;
 begin
   if p_action='login' then
     uname := lower(btrim(coalesce(p_data->>'username','')));
     pw := coalesce(p_data->>'password','');
-    keyhash := encode(extensions.digest(left(uname,100),'sha256'),'hex');
+    -- Cloudflare overwrites this header at its trusted edge. Store only hashes.
+    client_ip := left(btrim(coalesce(p_data->>'_client_ip','')),64);
+    if client_ip !~ '^[0-9a-fA-F:.]+$' then client_ip := ''; end if;
+    if client_ip = '' then client_ip := 'unavailable:'||left(uname,100); end if;
+    keyhash := encode(extensions.digest('account:'||left(uname,100)||':'||client_ip,'sha256'),'hex');
+    iphash := encode(extensions.digest('ip:'||client_ip,'sha256'),'hex');
     insert into refluxos_private.attempts(key) values(keyhash) on conflict do nothing;
+    insert into refluxos_private.attempts(key) values(iphash) on conflict do nothing;
     select * into a from refluxos_private.attempts where key=keyhash for update;
+    select * into ip_attempt from refluxos_private.attempts where key=iphash for update;
     if a.window_start < now()-interval '10 minutes' then
       update refluxos_private.attempts set failures=0,window_start=now() where key=keyhash;
       a.failures := 0;
     end if;
-    if a.failures >= 5 then
+    if ip_attempt.window_start < now()-interval '10 minutes' then
+      update refluxos_private.attempts set failures=0,window_start=now() where key=iphash;
+      ip_attempt.failures := 0;
+    end if;
+    if a.failures >= 5 or ip_attempt.failures >= 20 then
       return jsonb_build_object('ok',false,'error','Muitas tentativas. Aguarde até 10 minutos.');
     end if;
     select * into u from refluxos_private.users where username=uname;
@@ -125,7 +138,7 @@ begin
     okpass := extensions.crypt(left(pw,72),coalesce(u.password_hash,
       '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy')) = u.password_hash;
     if u.id is null or not coalesce(okpass,false) or octet_length(pw)>72 then
-      update refluxos_private.attempts set failures=failures+1 where key=keyhash;
+      update refluxos_private.attempts set failures=failures+1 where key in (keyhash,iphash);
       return jsonb_build_object('ok',false,'error','Usuário ou senha inválidos.');
     end if;
     delete from refluxos_private.attempts where key=keyhash;
