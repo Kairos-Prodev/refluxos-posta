@@ -1,4 +1,5 @@
--- Apply after the initial schema. Replaces the login attempt limiter without changing tables.\ncreate or replace function public.refluxos_api(p_action text, p_token text, p_data jsonb) returns jsonb
+-- Apply after the initial schema. Replaces the login attempt limiter without changing tables.
+create or replace function public.refluxos_api(p_action text, p_token text, p_data jsonb) returns jsonb
 language plpgsql security definer set search_path=pg_catalog,extensions,refluxos_private as $$
 declare u refluxos_private.users%rowtype; target refluxos_private.users%rowtype;
   a refluxos_private.attempts%rowtype; ip_attempt refluxos_private.attempts%rowtype;
@@ -132,5 +133,6 @@ end $$;
 revoke all on function public.refluxos_api(text,text,jsonb) from public, anon, authenticated;
 grant execute on function public.refluxos_api(text,text,jsonb) to service_role;
 revoke all on all functions in schema refluxos_private from public, anon, authenticated;
+
 
 
