@@ -5,11 +5,13 @@ Ferramenta independente para registrar produtos que retornam da área de abastec
 ## Funcionalidades
 
 - Relógio local com data e segundos, 15 setores configuráveis com cores.
-- Registros com setor, LM, quantidade, data, status e autoria.
+- Registros com setor, LM, quantidade, data, status e autoria. Os novos status são Refluxo posta, Refluxo recebimento e Refluxo logística.
 - Colaboradores solicitam criação, edição e exclusão. O administrador aprova ou recusa. O administrador também altera registros diretamente.
 - Contas locais criadas pelo administrador, sem e-mail ou documento. São contas pseudônimas, com autoria rastreável.
 - Atualização automática a cada 10 segundos em abas visíveis, com controle de versão para evitar sobrescritas.
 - Pesquisa, filtros, cópia e download de PDF dos registros ativos. Ativo significa status diferente de Resolvido.
+
+Na migração de status, registros antigos mantêm seus rótulos atuais para não serem reclassificados sem orientação. As opções novas ficam disponíveis para os próximos registros e edições.
 
 ## Implantação
 
@@ -44,3 +46,4 @@ Faça backups adequados e teste restauração. A limpeza administrativa remove a
 As páginas de privacidade e termos são modelos que precisam de revisão antes da publicação. A LGPD pode se aplicar mesmo sem e-mail ou CPF. Defina controlador, base legal, canal de atendimento, retenção e medidas de segurança. Obtenha autorização para tratar informações da operação e avalie transferências internacionais e contratos dos provedores. A declaração de independência não elimina responsabilidade jurídica nem garante proteção contra processos.
 
 Referências [LGPD](https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm), [direitos dos titulares](https://www.gov.br/anpd/pt-br/assuntos/titular-de-dados/direito-dos-titulares), [guia de cookies da ANPD](https://www.gov.br/anpd/pt-br/centrais-de-conteudo/materiais-educativos-e-publicacoes/anonimizado___guia_de_cookies.pdf) e [limites do GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits).
+
