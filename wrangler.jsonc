@@ -1,0 +1,6 @@
+{
+  "name": "refluxos-posta",
+  "compatibility_date": "2026-12-23",
+  "assets": { "directory": "./public" },
+  "workers_dev": true
+}
