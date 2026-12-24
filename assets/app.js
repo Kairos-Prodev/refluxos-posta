@@ -2,7 +2,7 @@ import { API_URL } from "../config.js";
 import { downloadPdf } from "./pdf.js";
 const $ = id => document.getElementById(id);
 const colors = ["#167d72","#4169a1","#a65a28","#7754a3","#a03d67","#637b29","#237d9b","#b34c40","#5c62a6","#827038","#298264","#a14888","#476a7b","#98602e","#5262b1"];
-const statuses = ["Aguardando espaço","Retornado à logística","Resolvido"];
+const statuses = ["Refluxo posta","Refluxo recebimento","Refluxo logística"];
 let token = sessionStorage.getItem("refluxos-session") || "", state = null, tab = "records", busy = false;
 const el = (tag, text, cls) => { const n = document.createElement(tag); if (text != null) n.textContent = text; if (cls) n.className = cls; return n; };
 function button(text, fn, cls = "secondary") { const b = el("button", text, cls); b.type = "button"; b.onclick = () => run(fn); return b; }
@@ -189,3 +189,4 @@ clock(); setInterval(clock,1000);
 setInterval(() => { if (!document.hidden && token) run(refresh); },10000);
 document.addEventListener("visibilitychange",() => { if (!document.hidden && token) run(refresh); });
 if (token) run(refresh);
+
