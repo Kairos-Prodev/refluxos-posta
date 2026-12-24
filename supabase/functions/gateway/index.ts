@@ -46,7 +46,11 @@ Deno.serve(async (req: Request) => {
     const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
     const { data, error } = await db.rpc("refluxos_api", {
       p_action: body.action, p_token: req.headers.get("x-session-token") ?? "",
-      p_data: body.data,
+      // Cloudflare supplies this trusted header before invoking the function.
+      // Always overwrite client input so callers cannot choose their own bucket.
+      p_data: body.action === "login"
+        ? { ...body.data, _client_ip: req.headers.get("cf-connecting-ip") ?? "" }
+        : body.data,
     });
     // Never log credentials, tokens, request bodies or database errors.
     if (error) return reply({ ok: false, error: "Não foi possível concluir a operação." }, 500);
