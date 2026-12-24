@@ -3,7 +3,7 @@ import { downloadPdf } from "./pdf.js";
 const $ = id => document.getElementById(id);
 const colors = ["#167d72","#4169a1","#a65a28","#7754a3","#a03d67","#637b29","#237d9b","#b34c40","#5c62a6","#827038","#298264","#a14888","#476a7b","#98602e","#5262b1"];
 const statuses = ["Refluxo posta","Refluxo recebimento","Refluxo logística"];
-let token = sessionStorage.getItem("refluxos-session") || "", state = null, tab = "records", busy = false;
+let token = sessionStorage.getItem("refluxos-session") || localStorage.getItem("refluxos-session") || "", state = null, tab = "records", busy = false;
 const el = (tag, text, cls) => { const n = document.createElement(tag); if (text != null) n.textContent = text; if (cls) n.className = cls; return n; };
 function button(text, fn, cls = "secondary") { const b = el("button", text, cls); b.type = "button"; b.onclick = () => run(fn); return b; }
 function notice(message, ok = false) { $("notice").textContent = message; $("notice").className = ok ? "ok" : ""; }
@@ -22,7 +22,7 @@ async function api(action, data = {}) {
   return body.data;
 }
 function signedOut() {
-  token = ""; state = null; sessionStorage.removeItem("refluxos-session");
+  token = ""; state = null; sessionStorage.removeItem("refluxos-session"); localStorage.removeItem("refluxos-session");
   $("app").hidden = true; $("login").hidden = false; $("admin-tab").hidden = true;
   $("rows").replaceChildren(); $("request-list").replaceChildren(); $("users").replaceChildren();
   $("sector-fields").replaceChildren(); $("stats").replaceChildren(); $("identity").textContent = "";
@@ -161,10 +161,13 @@ function renderAdmin() {
 $("login-form").onsubmit = async e => {
   e.preventDefault(); $("login-error").textContent = "";
   const form = e.currentTarget, values = Object.fromEntries(new FormData(form));
+  const remember = $("remember-login").checked;
   const submit = form.querySelector("button"); submit.disabled = true;
   try {
-    const login = await api("login",values); token = login.token;
-    sessionStorage.setItem("refluxos-session",token); form.reset(); await refresh();
+    const login = await api("login",{...values,remember}); token = login.token;
+    sessionStorage.removeItem("refluxos-session"); localStorage.removeItem("refluxos-session");
+    (remember ? localStorage : sessionStorage).setItem("refluxos-session",token);
+    form.reset(); await refresh();
   } catch (err) { $("login-error").textContent = err.message; }
   finally { submit.disabled = false; }
 };
