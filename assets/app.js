@@ -102,12 +102,13 @@ function dialog(title, fields, confirm, submit) {
 async function mutate(action,data,message) { await api(action,data); notice(message,true); await refresh(); }
 function recordDialog(r) {
   const sectors = state.sectors.map(s => [String(s.id),sectorName(s.id)]);
+  const statusOptions = r && !statuses.includes(r.status) ? [r.status,...statuses] : statuses;
   const fields = [
     field("Setor","sector","select",sectors),
     field("LM · código do produto","lm","text",r?.lm || "",{required:"",maxlength:"40",pattern:"[A-Za-z0-9./_\\-]+"}),
     field("Quantidade","quantity","number",r?.quantity || 1,{required:"",min:"1",max:"1000000",step:"1"}),
     field("Data","date","date",r?.date || localDate(),{required:"",min:"2000-01-01",max:"2100-12-31"}),
-    field("Status","status","select",statuses.map(s => [s,s]))
+    field("Status","status","select",statusOptions.map(s => [s,s]))
   ];
   fields[0].querySelector("select").value = String(r?.sector || 1);
   fields[4].querySelector("select").value = r?.status || statuses[0];
