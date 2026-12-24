@@ -29,7 +29,7 @@ create table refluxos_private.records (
   lm text not null check (char_length(lm) between 1 and 40),
   quantity integer not null check (quantity between 1 and 1000000),
   date date not null,
-  status text not null check (status in ('Aguardando espaço','Retornado à logística','Resolvido')),
+  status text not null check (status in ('Aguardando espaço','Retornado à logística','Resolvido','Refluxo posta','Refluxo recebimento','Refluxo logística')),
   created_by uuid references refluxos_private.users on delete set null,
   created_at timestamptz not null default now(),
   version integer not null default 1
@@ -68,7 +68,7 @@ begin
   if s is null or s not between 1 and 15 or q is null or q not between 1 and 1000000
     or d is null or d < date '2000-01-01' or d > date '2100-12-31'
     or l is null or char_length(l) not between 1 and 40 or l !~ '^[A-Za-z0-9./_-]+$'
-    or st is null or st not in ('Aguardando espaço','Retornado à logística','Resolvido') then
+    or st is null or st not in ('Aguardando espaço','Retornado à logística','Resolvido','Refluxo posta','Refluxo recebimento','Refluxo logística') then
     raise exception 'Dados do refluxo inválidos.' using errcode='22023';
   end if;
   return jsonb_build_object('sector',s,'quantity',q,'date',d,'lm',l,'status',st,
@@ -234,3 +234,4 @@ end $$;
 revoke all on function public.refluxos_api(text,text,jsonb) from public, anon, authenticated;
 grant execute on function public.refluxos_api(text,text,jsonb) to service_role;
 revoke all on all functions in schema refluxos_private from public, anon, authenticated;
+
