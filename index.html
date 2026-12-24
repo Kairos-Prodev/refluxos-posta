@@ -25,7 +25,7 @@
       <nav class="tabs" aria-label="Áreas"><button data-tab="records">Refluxos</button><button data-tab="requests">Solicitações</button><button data-tab="admin" id="admin-tab" hidden>Administração</button></nav>
       <section id="records" class="panel">
         <div class="toolbar"><div><h2>Refluxos</h2><p>Os dados são sincronizados automaticamente.</p></div><button id="add">Adicionar refluxo</button></div>
-        <div class="filters"><label>Pesquisar<input id="search" placeholder="LM, setor ou usuário" maxlength="80"></label><label>Setor<select id="sector-filter"><option value="">Todos</option></select></label><label>Status<select id="status-filter"><option value="">Todos</option><option>Aguardando espaço</option><option>Retornado à logística</option><option>Resolvido</option></select></label></div>
+        <div class="filters"><label>Pesquisar<input id="search" placeholder="LM, setor ou usuário" maxlength="80"></label><label>Setor<select id="sector-filter"><option value="">Todos</option></select></label><label>Status<select id="status-filter"><option value="">Todos</option><option>Refluxo posta</option><option>Refluxo recebimento</option><option>Refluxo logística</option></select></label></div>
         <div class="actions"><button id="copy" class="secondary">Copiar ativos</button><button id="pdf" class="secondary">Baixar PDF dos ativos</button></div>
         <div class="table-wrap"><table><thead><tr><th>Setor</th><th>LM</th><th>Qtd.</th><th>Data</th><th>Status</th><th>Adicionado por</th><th>Ações</th></tr></thead><tbody id="rows"></tbody></table></div>
       </section>
@@ -39,3 +39,4 @@
   <script type="module" src="./assets/app.js"></script>
 </body>
 </html>
+
