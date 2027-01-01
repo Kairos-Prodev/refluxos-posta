@@ -12,13 +12,13 @@ function pdfText(value) {
 export function downloadPdf(records, sectorName) {
   const lines = [];
   const date = new Date().toLocaleString("pt-BR");
-  lines.push("REFLUXOS ATIVOS", "Gerado em " + date, "Total de registros: " + records.length, "");
+  lines.push("CONTROLE DE VALIDADE · PRODUTOS EM ESTOQUE", "Gerado em " + date, "Total de produtos: " + records.length, "");
   for (const r of records) {
-    const title = `Setor: ${sectorName(r.sector)} | LM: ${r.lm}`;
-    // Wrap long sector names / LM to fit the page.
+    const title = `Produto: ${r.product_name || r.lm} | Código/EAN: ${r.lm} | Setor: ${sectorName(r.sector)}`;
+    // Wrap long product / sector names to fit the page.
     for (let i = 0; i < title.length; i += 82) lines.push(title.slice(i, i + 82));
-    lines.push(`Quantidade: ${r.quantity} | Data: ${r.date.split("-").reverse().join("/")}`);
-    lines.push(`Status: ${r.status}`);
+    lines.push(`Quantidade: ${r.quantity} | Validade: ${r.date.split("-").reverse().join("/")}`);
+    lines.push(`Situação: ${r.status}`);
     const author = "Adicionado por: " + r.author;
     for (let i = 0; i < author.length; i += 82) lines.push(author.slice(i, i + 82));
     lines.push("--------------------------------------------------------------------------------", "");
@@ -48,6 +48,7 @@ export function downloadPdf(records, sectorName) {
   pdf += `trailer\n<< /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${start}\n%%EOF`;
   const url = URL.createObjectURL(new Blob([pdf], { type: "application/pdf" }));
   const link = document.createElement("a");
-  link.href = url; link.download = "refluxos-ativos-" + new Date().toISOString().slice(0, 10) + ".pdf";
+  link.href = url; link.download = "produtos-validade-" + new Date().toISOString().slice(0, 10) + ".pdf";
   link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
