@@ -14,7 +14,7 @@ test("PDF gera estrutura válida e escapa caracteres especiais", async () => {
   URL.revokeObjectURL = () => {};
   globalThis.document = {createElement:() => ({click:() => {clicked=true;}})};
   try {
-    downloadPdf([{sector:1,lm:"ABC(1)",quantity:2,date:"2026-01-02",status:"Refluxo posta",author:"João"}],() => "Setor 1");
+    downloadPdf([{sector:1,product_name:"Maçã",lm:"7891234567890",quantity:2,date:"2026-01-02",status:"Vence em breve",author:"João"}],() => "Setor 1");
     const pdf = await blob.text();
     assert.ok(clicked); assert.ok(pdf.startsWith("%PDF-1.4"));
     assert.match(pdf,/xref/); assert.ok(pdf.includes("\\0501\\051"));
