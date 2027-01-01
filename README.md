@@ -1,17 +1,28 @@
-# Refluxos · Controle colaborativo
+# Validade · Controle colaborativo
 
-Ferramenta independente para registrar produtos que retornam da área de abastecimento por falta de espaço. Interface estática em HTML, CSS e JavaScript, com backend no Supabase. O repositório é público. Nunca publique senhas, dados operacionais ou chaves privilegiadas.
+Ferramenta independente para uma equipe acompanhar produtos, setores, quantidades e datas de validade. Interface estática em HTML, CSS e JavaScript; autenticação e dados ficam no Supabase. O repositório permanece com o nome técnico anterior. Nunca publique senhas ou chaves privilegiadas.
 
 ## Funcionalidades
 
-- Relógio local com data e segundos, 15 setores configuráveis com cores.
-- Registros com setor, LM, quantidade, data, status e autoria. Os novos status são Refluxo posta, Refluxo recebimento e Refluxo logística.
-- Colaboradores solicitam criação, edição e exclusão. O administrador aprova ou recusa. O administrador também altera registros diretamente.
-- Contas locais criadas pelo administrador, sem e-mail ou documento. São contas pseudônimas, com autoria rastreável.
-- Atualização automática a cada 10 segundos em abas visíveis, com controle de versão para evitar sobrescritas.
-- Pesquisa, filtros, cópia e download de PDF dos registros ativos. Ativo significa status diferente de Resolvido.
+- Cadastro de nome do produto, código/EAN, setor, quantidade e validade.
+- Situação calculada pela data: dentro da validade, vence em breve (até 7 dias), vencido ou retirado.
+- Colaboradores solicitam criação, edição e exclusão; o administrador aprova ou recusa. O administrador também gerencia produtos diretamente.
+- Contas locais criadas pelo administrador, sem email ou documento. São contas pseudônimas, com autoria rastreável.
+- Pesquisa e filtro por setor e situação, cópia e PDF dos produtos em estoque.
+- Sessões de oito horas por padrão ou até 30 dias ao marcar “Manter conectado neste dispositivo”.
 
-Na migração de status, registros antigos mantêm seus rótulos atuais para não serem reclassificados sem orientação. As opções novas ficam disponíveis para os próximos registros e edições.
+## Implantação
+
+1. Confira os limites e custos do projeto Supabase e as regras da operação.
+2. Execute as migrações SQL pendentes em ordem, incluindo `20261223000500_expiry_inventory.sql`. Essa migração arquiva os registros e solicitações anteriores em tabelas privadas sem apagá-los e inicia a lista de validade vazia.
+3. Publique a função gateway atualizada e mantenha a chave `service_role` somente no servidor.
+4. Em `config.js`, configure `API_URL` com `https://SEU_PROJECT_REF.supabase.co`, sem barra final.
+5. Hospede os arquivos estáticos num serviço cujos termos permitam esse uso. Entre como administrador, configure setores e contas da equipe.
+6. Revise privacidade, retenção e procedimentos aplicáveis antes de inserir dados reais.
+
+## Segurança e privacidade
+
+As tabelas operacionais ficam em esquema privado e as operações exigem uma sessão validada pelo servidor. A opção de permanência guarda apenas o token no navegador, não a senha. O arquivo antigo fica em tabelas privadas até revisão e exclusão pelo responsável. A política de privacidade descreve os dados e a retenção.
 
 ## Desenvolvimento
 
@@ -21,19 +32,5 @@ Requer Node.js 20 ou superior para os testes locais, sem dependências npm.
 node --test tests/*.test.js
 ```
 
-Para testar o backend, use um projeto Supabase de homologação separado. A interface precisa da URL configurada e de um servidor HTTP local. Teste com duas sessões em navegadores distintos, inclusive aprovação, edição concorrente, exclusão e bloqueio de login.
-
-## Segurança e limitações
-
-O gateway chama uma única função SQL restrita à service_role. Tabelas ficam em esquema privado. A autorização administrativa é conferida no banco a cada operação. Senhas usam bcrypt e sessões aleatórias são armazenadas como hashes, com validade de oito horas. Após cinco falhas por nome de usuário, o acesso fica bloqueado até terminar a janela de dez minutos. Isso não impede ataques distribuídos ou bloqueio deliberado de uma conta. Configure proteção de tráfego e monitore o provedor conforme a exposição real.
-
-A interface administrativa pode ser identificada no código público, mas suas operações exigem uma sessão de administrador validada no servidor. Não há conta administrativa padrão. O projeto não inclui rastreadores, fontes externas ou cookies próprios. Por padrão, o token de sessão fica no sessionStorage da aba e expira em oito horas. Se a pessoa marcar “Manter conectado neste dispositivo”, o token fica no localStorage do navegador e a sessão expira em até 30 dias; a senha nunca é salva. O limite de login combina nome de usuário e IP, limita tentativas por IP e guarda apenas hashes dos identificadores. Evite dispositivos compartilhados e encerre a sessão ao sair.
-
-Faça backups adequados e teste restauração. A limpeza administrativa remove auditoria e solicitações revisadas com mais de 90 dias. Pendências e registros operacionais exigem revisão e exclusão conforme a política definida. A remoção de uma conta anonimiza a autoria dos registros e remove suas solicitações. O histórico técnico do provedor e backups seguem regras próprias.
-
-## Privacidade e uso profissional
-
-As páginas de privacidade e termos são modelos que precisam de revisão antes da publicação. A LGPD pode se aplicar mesmo sem e-mail ou CPF. Defina controlador, base legal, canal de atendimento, retenção e medidas de segurança. Obtenha autorização para tratar informações da operação e avalie transferências internacionais e contratos dos provedores. A declaração de independência não elimina responsabilidade jurídica nem garante proteção contra processos.
-
-Referências [LGPD](https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm), [direitos dos titulares](https://www.gov.br/anpd/pt-br/assuntos/titular-de-dados/direito-dos-titulares), [guia de cookies da ANPD](https://www.gov.br/anpd/pt-br/centrais-de-conteudo/materiais-educativos-e-publicacoes/anonimizado___guia_de_cookies.pdf) e [limites do GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits).
+Para testes de backend, use um projeto Supabase de homologação separado.
 
