@@ -2,7 +2,8 @@ import { API_URL } from "../config.js";
 import { downloadPdf } from "./pdf.js";
 const $ = id => document.getElementById(id);
 const colors = ["#167d72","#4169a1","#a65a28","#7754a3","#a03d67","#637b29","#237d9b","#b34c40","#5c62a6","#827038","#298264","#a14888","#476a7b","#98602e","#5262b1"];
-const statuses = ["Refluxo posta","Refluxo recebimento","Refluxo logística"];
+const statuses = ["Dentro da validade","Vence em breve","Vencido","Retirado"];
+const storedStatuses = ["Em estoque","Retirado"];
 let token = sessionStorage.getItem("refluxos-session") || localStorage.getItem("refluxos-session") || "", state = null, tab = "records", busy = false;
 const el = (tag, text, cls) => { const n = document.createElement(tag); if (text != null) n.textContent = text; if (cls) n.className = cls; return n; };
 function button(text, fn, cls = "secondary") { const b = el("button", text, cls); b.type = "button"; b.onclick = () => run(fn); return b; }
@@ -40,7 +41,14 @@ async function refresh() {
 function sectorName(id) { return state?.sectors.find(s => s.id === id)?.name || "Setor " + id; }
 function dateBR(d) { return d.split("-").reverse().join("/"); }
 function localDate() { const d = new Date(); return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-"); }
-function active() { return state.records.filter(r => r.status !== "Resolvido"); }
+function expiryStatus(r) {
+  if (r.status === "Retirado") return "Retirado";
+  const days = Math.floor((Date.parse(r.date) - Date.parse(localDate())) / 86400000);
+  if (days < 0) return "Vencido";
+  if (days <= 7) return "Vence em breve";
+  return "Dentro da validade";
+}
+function active() { return state.records.filter(r => r.status !== "Retirado"); }
 function setTab(name) {
   if (name === "admin" && state?.role !== "admin") return;
   tab = name;
@@ -50,11 +58,11 @@ function setTab(name) {
 function render() {
   $("identity").textContent = state.username + (state.role === "admin" ? " · Administrador" : " · Colaborador");
   $("admin-tab").hidden = state.role !== "admin";
-  $("add").textContent = state.role === "admin" ? "Adicionar refluxo" : "Solicitar refluxo";
+  $("add").textContent = state.role === "admin" ? "Adicionar produto" : "Solicitar produto";
   if (tab === "admin" && state.role !== "admin") tab = "records";
   setTab(tab);
   const stats = $("stats"); stats.replaceChildren();
-  for (const [label,count] of [["Ativos",active().length], ...statuses.map(s => [s,state.records.filter(r => r.status === s).length]),["Solicitações pendentes",state.requests.filter(r => r.state === "pending").length]]) {
+  for (const [label,count] of [["Não retirados",active().length], ...statuses.map(s => [s,state.records.filter(r => expiryStatus(r) === s).length]),["Solicitações pendentes",state.requests.filter(r => r.state === "pending").length]]) {
     const box = el("div"); box.append(el("strong", count),el("span",label)); stats.append(box);
   }
   const filter = $("sector-filter"), old = filter.value;
@@ -68,16 +76,21 @@ function renderRows() {
   const search = $("search").value.toLocaleLowerCase("pt-BR"), sector = $("sector-filter").value, status = $("status-filter").value;
   const rows = $("rows"); rows.replaceChildren();
   for (const r of state.records) {
-    if (sector && sector !== String(r.sector) || status && status !== r.status ||
-      ![r.lm,sectorName(r.sector),r.author].join(" ").toLocaleLowerCase("pt-BR").includes(search)) continue;
-    const tr = el("tr"), td = el("td"), badge = el("span",sectorName(r.sector),"sector");
-    badge.style.setProperty("--sector-color",colors[r.sector-1]); td.append(badge); tr.append(td);
-    for (const value of [r.lm,r.quantity,dateBR(r.date),r.status,r.author]) tr.append(el("td",value));
+    const currentStatus = expiryStatus(r);
+    if (sector && sector !== String(r.sector) || status && status !== currentStatus ||
+      ![r.product_name,r.lm,sectorName(r.sector),r.author].join(" ").toLocaleLowerCase("pt-BR").includes(search)) continue;
+    const tr = el("tr");
+    for (const value of [r.product_name || r.lm,r.lm,sectorName(r.sector),r.quantity,dateBR(r.date)]) tr.append(el("td",value));
+    const statusCell = el("td"), statusBadge = el("span",currentStatus,"badge");
+    if (currentStatus === "Vencido") statusBadge.style.background = "#f9dadd";
+    else if (currentStatus === "Vence em breve") statusBadge.style.background = "#fff0c2";
+    else if (currentStatus === "Retirado") statusBadge.style.background = "#e5edf1";
+    statusCell.append(statusBadge); tr.append(statusCell,el("td",r.author));
     const actions = el("td"); actions.append(button(state.role === "admin" ? "Editar" : "Solicitar edição",() => recordDialog(r)),
       button(state.role === "admin" ? "Excluir" : "Solicitar exclusão",() => deleteRecord(r),"danger"));
     tr.append(actions); rows.append(tr);
   }
-  if (!rows.children.length) { const tr = el("tr"), td = el("td","Nenhum refluxo encontrado."); td.colSpan=7; tr.append(td); rows.append(tr); }
+  if (!rows.children.length) { const tr = el("tr"), td = el("td","Nenhum produto encontrado."); td.colSpan=8; tr.append(td); rows.append(tr); }
 }
 function field(label, name, type, value, attrs = {}) {
   const wrap = el("label",label), input = el(type === "select" ? "select" : "input");
@@ -102,24 +115,24 @@ function dialog(title, fields, confirm, submit) {
 async function mutate(action,data,message) { await api(action,data); notice(message,true); await refresh(); }
 function recordDialog(r) {
   const sectors = state.sectors.map(s => [String(s.id),sectorName(s.id)]);
-  const statusOptions = r && !statuses.includes(r.status) ? [r.status,...statuses] : statuses;
   const fields = [
+    field("Nome do produto","product_name","text",r?.product_name || "",{required:"",maxlength:"120"}),
+    field("Código/EAN","lm","text",r?.lm || "",{required:"",maxlength:"40",pattern:"[A-Za-z0-9./_\\-]+"}),
     field("Setor","sector","select",sectors),
-    field("LM · código do produto","lm","text",r?.lm || "",{required:"",maxlength:"40",pattern:"[A-Za-z0-9./_\\-]+"}),
     field("Quantidade","quantity","number",r?.quantity || 1,{required:"",min:"1",max:"1000000",step:"1"}),
-    field("Data","date","date",r?.date || localDate(),{required:"",min:"2000-01-01",max:"2100-12-31"}),
-    field("Status","status","select",statusOptions.map(s => [s,s]))
+    field("Validade","date","date",r?.date || localDate(),{required:"",min:"2000-01-01",max:"2100-12-31"}),
+    field("Situação no estoque","status","select",storedStatuses.map(s => [s,s]))
   ];
-  fields[0].querySelector("select").value = String(r?.sector || 1);
-  fields[4].querySelector("select").value = r?.status || statuses[0];
-  dialog(r ? "Editar refluxo" : "Novo refluxo",fields,state.role === "admin" ? "Salvar" : "Solicitar",async v => {
+  fields[2].querySelector("select").value = String(r?.sector || 1);
+  fields[5].querySelector("select").value = r?.status === "Retirado" ? "Retirado" : "Em estoque";
+  dialog(r ? "Editar produto" : "Novo produto",fields,state.role === "admin" ? "Salvar" : "Solicitar",async v => {
     const payload = {...v, sector:Number(v.sector),quantity:Number(v.quantity), ...(r ? {id:r.id,version:r.version} : {})};
-    await mutate("record",{kind:r ? "update" : "create",payload},state.role === "admin" ? "Registro salvo." : "Solicitação enviada ao administrador.");
+    await mutate("record",{kind:r ? "update" : "create",payload},state.role === "admin" ? "Produto salvo." : "Solicitação enviada ao administrador.");
   });
 }
 function deleteRecord(r) {
-  dialog(state.role === "admin" ? "Excluir refluxo?" : "Solicitar exclusão?",[el("p","LM " + r.lm + " · " + sectorName(r.sector))],"Confirmar",
-    async () => mutate("record",{kind:"delete",payload:{id:r.id,version:r.version}},state.role === "admin" ? "Registro excluído." : "Solicitação enviada."));
+  dialog(state.role === "admin" ? "Excluir produto?" : "Solicitar exclusão?",[el("p",(r.product_name || r.lm) + " · Código " + r.lm + " · " + sectorName(r.sector))],"Confirmar",
+    async () => mutate("record",{kind:"delete",payload:{id:r.id,version:r.version}},state.role === "admin" ? "Produto excluído." : "Solicitação enviada."));
 }
 function renderRequests() {
   $("request-help").textContent = state.role === "admin" ? "Analise as solicitações dos colaboradores." : "Acompanhe suas solicitações.";
@@ -130,7 +143,7 @@ function renderRequests() {
     if (r.state === "pending") {
       const p = r.payload;
       const original = state.records.find(x => x.id === p.id);
-      box.append(el("p",r.kind === "delete" ? "Excluir LM " + (original?.lm || "indisponível") : [sectorName(p.sector),p.lm,"Qtd. " + p.quantity,dateBR(p.date),p.status].join(" · ")));
+      box.append(el("p",r.kind === "delete" ? "Excluir " + (original?.product_name || original?.lm || "produto indisponível") : [p.product_name,p.lm,sectorName(p.sector),"Qtd. " + p.quantity,"Validade " + dateBR(p.date),expiryStatus(p)].join(" · ")));
       if (state.role === "admin") {
         const actions = el("div",null,"actions");
         for (const [label,decision] of [["Aprovar","approve"],["Recusar","reject"]])
@@ -149,7 +162,7 @@ function renderAdmin() {
     if (u.role !== "admin") {
       const a = el("div",null,"actions");
       a.append(button("Redefinir senha",() => dialog("Redefinir senha de " + u.username,[field("Nova senha","password","password","",{required:"",minlength:"12",maxlength:"72",autocomplete:"new-password"})],"Redefinir",v => mutate("reset_password",{id:u.id,...v},"Senha redefinida."))),
-        button("Excluir conta",() => dialog("Excluir conta?",[el("p","A conta e suas solicitações serão removidas. O autor dos refluxos ficará anonimizado.")],"Excluir",() => mutate("delete_user",{id:u.id},"Conta excluída.")),"danger"));
+      button("Excluir conta",() => dialog("Excluir conta?",[el("p","A conta e suas solicitações serão removidas. A autoria dos produtos será anonimizada.")],"Excluir",() => mutate("delete_user",{id:u.id},"Conta excluída.")),"danger"));
       box.append(a);
     }
     users.append(box);
@@ -184,13 +197,14 @@ $("sector-form").onsubmit = e => { e.preventDefault(); const v = new FormData(e.
 $("purge").onclick = () => run(() => mutate("purge",{},"Registros técnicos antigos removidos."));
 $("cancel").onclick = () => $("dialog").close();
 $("copy").onclick = () => run(async () => {
-  const text = active().map(r => [sectorName(r.sector),"LM "+r.lm,"Qtd. "+r.quantity,dateBR(r.date),r.status,"Por "+r.author].join(" | ")).join("\n") || "Nenhum refluxo ativo.";
-  await navigator.clipboard.writeText(text); notice("Refluxos ativos copiados.",true);
+  const text = active().map(r => [r.product_name || r.lm,"Código "+r.lm,sectorName(r.sector),"Qtd. "+r.quantity,"Validade "+dateBR(r.date),expiryStatus(r),"Por "+r.author].join(" | ")).join("\n") || "Nenhum produto em estoque.";
+  await navigator.clipboard.writeText(text); notice("Produtos em estoque copiados.",true);
 });
-$("pdf").onclick = () => downloadPdf(active(),sectorName);
+$("pdf").onclick = () => downloadPdf(active().map(r => ({...r,status:expiryStatus(r)})),sectorName);
 function clock() { $("clock").textContent = new Date().toLocaleString("pt-BR",{dateStyle:"full",timeStyle:"medium"}); }
 clock(); setInterval(clock,1000);
 setInterval(() => { if (!document.hidden && token) run(refresh); },10000);
+setInterval(() => { if (!document.hidden && state) render(); },60000);
 document.addEventListener("visibilitychange",() => { if (!document.hidden && token) run(refresh); });
 if (token) run(refresh);
 
