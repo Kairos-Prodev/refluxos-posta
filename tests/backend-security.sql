@@ -18,9 +18,9 @@ begin
   if (r->>'ok')::boolean then raise exception 'Escalada de privilégio'; end if;
   r := public.refluxos_api('snapshot','0000000000000000000000000000000000000000000000000000000000000000','{}');
   if (r->>'ok')::boolean then raise exception 'Sessão falsa aceita'; end if;
-  r := public.refluxos_api('record',user_token,'{"kind":"create","payload":{"sector":1,"lm":"x'' OR 1=1 --","quantity":1,"date":"2026-01-01","status":"Aguardando espaço"}}');
+  r := public.refluxos_api('record',user_token,'{"kind":"create","payload":{"sector":1,"product_name":"Teste","lm":"x'' OR 1=1 --","quantity":1,"date":"2026-01-01","status":"Em estoque"}}');
   if (r->>'ok')::boolean then raise exception 'Entrada inválida aceita'; end if;
-  r := public.refluxos_api('record',user_token,'{"kind":"create","payload":{"sector":1,"lm":"QA123","quantity":1,"date":"2026-01-01","status":"Aguardando espaço"}}');
+  r := public.refluxos_api('record',user_token,'{"kind":"create","payload":{"sector":1,"product_name":"Produto QA","lm":"QA123","quantity":1,"date":"2026-01-01","status":"Em estoque"}}');
   if not (r->>'ok')::boolean then raise exception 'Solicitação falhou'; end if;
   select id into req from refluxos_private.requests where payload->>'lm'='QA123' and state='pending' limit 1;
   r := public.refluxos_api('review',user_token,jsonb_build_object('id',req,'decision','approve'));
@@ -47,3 +47,4 @@ begin
   if not (r->>'ok')::boolean then raise exception 'Falhas em outro IP bloquearam a conta'; end if;
 end $$;
 rollback;
+
