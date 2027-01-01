@@ -12,7 +12,7 @@ function pdfText(value) {
 export function downloadPdf(records, sectorName) {
   const lines = [];
   const date = new Date().toLocaleString("pt-BR");
-  lines.push("CONTROLE DE VALIDADE · PRODUTOS EM ESTOQUE", "Gerado em " + date, "Total de produtos: " + records.length, "");
+  lines.push("CONTROLE DE VALIDADE - PRODUTOS EM ESTOQUE", "Gerado em " + date, "Total de produtos: " + records.length, "");
   for (const r of records) {
     const title = `Produto: ${r.product_name || r.lm} | Código/EAN: ${r.lm} | Setor: ${sectorName(r.sector)}`;
     // Wrap long product / sector names to fit the page.
